@@ -61,8 +61,9 @@ public:
                 edges[i] = p->next;
                 delete p;
             }
-            delete[] matrix;
+            delete[] matrix[i];
         }
+        delete[] matrix;
     }
 
     int getSectorCount(){
