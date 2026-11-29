@@ -1,46 +1,51 @@
 #include <iostream>
+#include <string>
+#include <ctime>
+#include <cstdlib>
+#include "headerFiles/Game.h"
 using namespace std;
-// Prototype console menu: it only prints messages for now
-// Later each option will be connected to the real game
+
+
 int main(){
 
-    int choice= 0;
-    // Keep showing the menu until the user picks 5 (Exit)
-    while(choice!=5){
+    //seed with the current time
+    //so random events...like which flight gets a fuel alert differ every run
+    srand((unsigned int)time(NULL));
 
-        cout << "==== MAYDAY 404 ====" << endl;
-        cout << "1. Start game" << endl;
-        cout << "2. Leaderboard" << endl;
-        cout << "3. About" << endl;
-        cout << "4. Rules" << endl;
-        cout << "5. Exit" << endl;
+    int choice;
+    do{
+        //the menu text is read from a file, so it can be edited without recompiling
+        printTextFile("data/mainmenu.txt");
         cout << "Choice: ";
 
-        // Input validation: if the user types a letter instead of a number,
-        //cin goes into a fail state and clears it etc
-        // and set choice to 0 so the menu simply shows again
-        if(!(cin>>choice)) {
+        //input validation...clear the error state, throw away the bad input and set choice to 0
+        if(!(cin>>choice)){
             cin.clear();
             cin.ignore(10000, '\n');
             choice= 0;
         }
 
-        if(choice==1) {
-            cout << "Game is being connected" << endl;
+        if(choice==1){
+            GameEngine game; //a fresh game every time, destroyed when the block ends
+            game.run();
         }
-        else if(choice==2) {
-            cout << "Leaderboard is being connected" << endl;
+        else if(choice == 2){
+            LeaderBoard board;
+            board.displayLeaderboard();
         }
-        else if(choice==3) {
-            cout << "ATC console project" << endl;
+        else if(choice == 3) {
+            printTextFile("data/about.txt");
         }
-        else if(choice==4) {
-            cout << "Use two actions per tick" << endl;
+        else if(choice == 4) {
+            printTextFile("data/rules.txt");
         }
         else if(choice!=5) {
-            cout << "Invalid! Enter 1 to 5" << endl;
+            cout << "[ATC Error] Choose 1 to 5" << endl;
         }
     }
+    while(choice!=5);
 
+    
+    cout << "Goodbye, CRO" << endl;
     return 0;
 }
