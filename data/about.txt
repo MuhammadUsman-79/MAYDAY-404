@@ -1,3 +1,10 @@
 ======================================
 MayDay-404 - Console ATC Simulator
+
+Abdul Subhan   - (registry, BST, AVL)
+Ali Javed      - (dispatch, history, game loop)
+Muhammad Usman - (graph, routes, persistence)
+
+A flight/airspace simulation using custom linked lists,
+queues, heaps, trees, hashing and graphs.
 ======================================
