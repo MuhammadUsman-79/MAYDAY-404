@@ -1,9 +1,10 @@
 ======================================
 MayDay-404 - Console ATC Simulator
 
-Abdul Subhan  - 25F-0538 (registry, BST, AVL)
-Ali Javed    - 25F-0578 (dispatch, history, game loop)
-Muhammad Usman - 25F-0523 (graph, routes, persistence)
+Abdul Subhan   - (registry, BST, AVL)
+Ali Javed      - (dispatch, history, game loop)
+Muhammad Usman - (graph, routes, persistence)
 
-University semester project for Data Structures.
+A flight/airspace simulation using custom linked lists,
+queues, heaps, trees, hashing and graphs.
 ======================================
