@@ -495,45 +495,54 @@ public:
     RadarMST(SpaceGraph& g):graph(g){
          count = totalCost = 0; 
     }
-    // Kruskal uses simple insertion sort
     void computeMST(){
-        MSTEdge all[500];
-        int n = 0;
+        count = totalCost = 0;
         int sectors = graph.getSectorCount();
+        if(sectors == 0)
+            return;
 
-        for(int i = 0; i < sectors; i++)
-            for(int j = i + 1; j < sectors; j++){
-            int w = graph.getWeight(i , j);
-            if(w>0) { 
-                all[n].a = i; 
-                all[n].b = j; 
-                all[n].cost = w; 
-                n++; 
-            }
+        // Prim: grow one tree from the tower, choosing the cheapest crossing edge.
+        int key[MAX_SECTORS], parent[MAX_SECTORS];
+        bool inTree[MAX_SECTORS] = {false};
+        for(int i = 0; i < sectors; i++){
+            key[i] = BIG_DIST;
+            parent[i] = -1;
         }
-        for(int i=1;i<n;i++){
-            MSTEdge x = all[i];
 
-            int j = i - 1;
-            while(j >= 0 && all[j].cost > x.cost) {
-                 all[j+1] = all[j];
-                 j--; 
+        int start = graph.sectorId("Control Tower");
+        if(start < 0)
+            start = 0;
+        DistanceHeap h;  // custom min-heap already used by Dijkstra
+        key[start] = 0;
+        h.push(start, 0);
+        DistItem item;
+
+        while(h.pop(item)){
+            int u = item.node;
+            if(inTree[u] || item.dist != key[u])
+                continue;  // stale heap entry
+            inTree[u] = true;
+
+            if(parent[u] != -1){
+                chosen[count].a = parent[u];
+                chosen[count].b = u;
+                chosen[count].cost = key[u];
+                totalCost += key[u];
+                count++;
             }
-            all[j+1] = x;
-        }
-        for(int i = 0; i < sectors; i++)
-            root[i] = i;
 
-        count = totalCost=0;
-        
-        for(int i = 0; i < n; i++){
-            if(findSet(all[i].a) != findSet(all[i].b)){
-                join(all[i].a , all[i].b);
-                chosen[count++]=all[i];
-                totalCost+=all[i].cost;
+            for(RoadNode* p = graph.neighbors(u); p != nullptr; p = p->next){
+                int v = p->to;
+                if(p->cost > 0 && !inTree[v] && p->cost < key[v]){
+                    key[v] = p->cost;
+                    parent[v] = u;
+                    h.push(v, key[v]);
+                }
             }
         }
     }
+
+
     void displayMST(){
         if (count == 0)
             computeMST();
