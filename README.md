@@ -29,7 +29,7 @@ Each tick represents 30 seconds of simulated time. The player starts with 100 cr
 | 6 | Airspace Network | Weighted undirected graph (adjacency list and matrix) |
 | 7 | Radar Sweep | BFS, DFS |
 | 8 | Fastest Intercept Route | Dijkstra with a custom min-heap |
-| 9 | Minimum Radar Coverage | Prim’s minimum spanning tree (MST) |
+| 9 | Minimum Radar Coverage | Prim’s minimum spanning tree (MST), using the custom min-heap |
 | 10 | Game Loop and UI | Integration of all structures |
 | 11 | File Persistence | File handling, leaderboard |
 
@@ -123,7 +123,8 @@ Actual terminal output from the team's game demonstrations.
 * Time advances through actions or manual tick advancement, rather than a wall-clock countdown.
 * Some structures use fixed capacities.
 * Scenario events mainly follow a text-file schedule; some flight targets can vary.
-* Undo restores selected state changes, not every effect of previous commands.
+* Undo restores selected state changes, not every effect of previous commands. Redo is not implemented and the command log does not include every menu option.
+* The supplied crew file contains a duplicate employee ID; the second duplicate is rejected.
 
 ---
 <div align="center"><sub>MAYDAY-404 · C++11 Console Aviation Simulator</sub></div>

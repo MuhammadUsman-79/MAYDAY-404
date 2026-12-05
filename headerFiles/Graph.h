@@ -145,22 +145,22 @@ public:
             cout << i << ". " << names[i] << " : ";
             for(RoadNode* p=edges[i]; p!=nullptr; p=p->next){
                 if(p->cost > 0)
-                    cout << sectorName(p->to) << "(" << p->cost << ")    " << endl; 
+                    cout << sectorName(p->to) << "(" << p->cost << ")    ";
             }
+            cout << endl;
         }
     }
     void displayAdjacencyMatrix(){
         cout << "Sector indices are the same as in adjacency list." << endl << "    ";
-
         for(int i = 0; i < total; i++)
-            cout << i << "\t" << endl;
+            cout << i << "\t";
+        cout << endl;
 
         for(int i = 0; i < total; i++){
             cout << i << " : ";
-            for(int j = 0; j < total; j++){
+            for(int j = 0; j < total; j++)
                 cout << matrix[i][j] << "\t";
-                cout << endl;
-            }
+            cout << endl;
         }
     }
 };
@@ -258,10 +258,8 @@ public:
 
             for(RoadNode* p=graph.neighbors(here); p!=nullptr; p=p->next){
                 if(p->cost > 0 && !seen[p->to]){
-                    if(p->cost > 0 && !seen[p->to]){
-                        seen[p->to] = true;
-                        q[rear++] = p->to;
-                    }
+                    seen[p->to] = true;
+                    q[rear++] = p->to;
                 }
             }
         }
@@ -417,7 +415,7 @@ public:
             for(int j = 0; j < graph.getSectorCount(); j++){
                 int w = graph.getWeight(item.node , j);
 
-                if(w > 0 && dist[item.node]+w < dist[j]){
+                if(w > 0 && w < BIG_DIST - dist[item.node] && dist[item.node]+w < dist[j]){
                     dist[j] = dist[item.node] + w;
                     parent[j] = item.node;
                     h.push(j , dist[j]);
@@ -476,20 +474,6 @@ class RadarMST{
     MSTEdge chosen[MAX_SECTORS];
     int count;
     int totalCost;
-    int root[MAX_SECTORS];
-
-    int findSet(int i){
-        if(root[i] == i)
-            return i;
-
-        root[i] = findSet(root[i]);
-
-        return root[i];
-    }
-
-    void join(int a , int b){
-         root[findSet(a)] = findSet(b); 
-    }
 
 public:
     RadarMST(SpaceGraph& g):graph(g){
@@ -547,7 +531,7 @@ public:
         if (count == 0)
             computeMST();
             
-        cout << "Minimum radar coverage edges:" << endl;
+        cout << "Minimum radar coverage edges (Prim's):" << endl;
 
         for (int i = 0; i < count; i++)
             cout << graph.sectorName(chosen[i].a) << " -- " << graph.sectorName(chosen[i].b) << " : " << chosen[i].cost << endl;
