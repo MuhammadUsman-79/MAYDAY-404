@@ -1,6 +1,6 @@
 #ifndef REGISTRY_H
 #define REGISTRY_H
-#include "flight.h"
+#include "Flight.h"
 
 class Registration
 {
@@ -21,26 +21,18 @@ class Registration
     }
     bool putHash(Flight* f){
         int start = hashCallsign(f->callSign);
-        int firstDeleted = -1;
+        // addFlight already rejects duplicates, so deleted slots can be reused.
         for(int i=0; i<101; i++)
         {
             int at = (start+i)%101;
-            if(hashState[at] == 2 && firstDeleted == -1) firstDeleted = at;
-            if(hashState[at] == 0)
+            if(hashState[at] != 1)
             {
-                if(firstDeleted != -1) at = firstDeleted;
                 hashTable[at] = f;
                 hashState[at] = 1;
                 collisions += i;
                 if(i > longestProbe) longestProbe = i;
                 return true;
             }
-        }
-        if(firstDeleted != -1)
-        {
-            hashState[firstDeleted] = 1;
-            hashTable[firstDeleted] = f;
-            return true;
         }
         return false;
     }
@@ -65,6 +57,12 @@ public:
     {
         first = last = NULL;
         crewFirst = crewLast = NULL;
+        collisions = longestProbe = 0;
+        for(int i=0; i<101; i++)
+        {
+            hashTable[i] = NULL;
+            hashState[i] = 0;
+        }
     }
     ~Registration()
     {
@@ -90,8 +88,14 @@ public:
     }
     Flight* find(string id)
     {
-        for(Flight* p=first;p!=NULL;p=p->next)
-            if(p->callSign==id) return p;
+        int start = hashCallsign(id);
+        for(int i=0; i<101; i++)
+        {
+            int at = (start+i)%101;
+            if(hashState[at] == 0) return NULL;
+            if(hashState[at] == 1 && hashTable[at]->callSign == id)
+                return hashTable[at];
+        }
         return NULL;
     }
     Flight* addFlight(Flight f)
@@ -100,6 +104,7 @@ public:
         Flight* p = new Flight;
         *p = f;
         p->next = NULL;
+        if(!putHash(p)) {delete p; return NULL;}
         if(first==NULL) first=p;
         else last->next=p;
         last=p;
@@ -111,6 +116,7 @@ public:
         Flight* prev=NULL;
         while(p!=NULL && p->callSign!=id) {prev=p;p=p->next;}
         if(p==NULL) return false;
+        deleteHash(id);
         if(prev==NULL) first=p->next;
         else prev->next=p->next;
         if(last==p) last=prev;
@@ -142,7 +148,10 @@ public:
     }
     void displayStats()
     {
-        cout<<"Flights registered: "<<countFlights()<<endl;
+        int used = countFlights();
+        cout<<"Flights registered: "<<used<<endl;
+        cout<<"Hash slots: "<<used<<"/101 | Load factor: "<<(double)used/101<<endl;
+        cout<<"Collision probes: "<<collisions<<" | Longest probe: "<<longestProbe<<endl;
     }
 };
 #endif

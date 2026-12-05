@@ -14,6 +14,8 @@ struct ScenarioEvent{
 
 // Basic delimiter parser text files have fields separated with |
 int splitFields(string line, string parts[], int maxParts){
+    if(!line.empty() && line[line.length()-1]=='\r')
+        line.erase(line.length()-1);
     int count = 0;
     int start = 0;
     for (int i = 0; i <= (int)line.length() && count < maxParts; i++){
@@ -157,6 +159,15 @@ class LeaderBoard{
             return a.ticks > b.ticks;
         return dateNumber(a.date) > dateNumber(b.date);
     }
+    int countEntries(){
+        int n = 0;
+        ifstream in(filename.c_str());
+        string line, part[10];
+        getline(in, line);
+        while(getline(in, line))
+            if(splitFields(line, part, 10) >= 9) n++;
+        return n;
+    }
     int load(ScoreEntry entries[], int capacity){
         ifstream in(filename.c_str());
         if (!in)
@@ -184,8 +195,7 @@ class LeaderBoard{
 public:
     LeaderBoard(string file = "data/leaderboard.txt") { filename = file; }
     void saveResult(string cro, string result, int cred, int ticks, int crashes, int hijacks, int breaches){
-        ScoreEntry e[250];
-        int n = load(e, 250);
+        int n = countEntries();
         ofstream out(filename.c_str(), ios::app);
         if (!out){
             cout << "[ATC Error] Cannot save leaderboard." << endl;
@@ -213,10 +223,12 @@ public:
         cout << "Result saved to " << filename << endl;
     }
     void displayLeaderboard(){
-        ScoreEntry e[250];
-        int n = load(e, 250);
+        int capacity = countEntries();
+        ScoreEntry* e = new ScoreEntry[capacity];
+        int n = load(e, capacity);
         if (n == 0){
             cout << "No leaderboard entries." << endl;
+            delete[] e;
             return;
         }
         for (int i = 1; i < n; i++){
@@ -233,6 +245,7 @@ public:
         for (int i = 0; i < n; i++)
             cout << i + 1 << ". " << e[i].cro << "  " << e[i].result << "  Cred " << e[i].cred
                  << "  Ticks " << e[i].ticks << "  " << e[i].date << endl;
+        delete[] e;
     }
 };
 #endif

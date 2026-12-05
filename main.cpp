@@ -20,6 +20,7 @@ int main(){
 
         //input validation...clear the error state, throw away the bad input and set choice to 0
         if(!(cin>>choice)){
+            if(cin.eof()) break;
             cin.clear();
             cin.ignore(10000, '\n');
             choice= 0;

@@ -52,11 +52,17 @@ class GameEngine{
     bool cyberActive, cyberCorridorDisabled, towerDegraded, finished;
 
     int getNumber(){
-        int n;
-        if(!(cin>>n)){
-            cin.clear();
-            cin.ignore(10000, '\n');
-            return -999; //impossible value, so invalid
+        string input;
+        if(!(cin >> input))
+            return -999;
+        int n = 0;
+        for(int i=0; i<(int)input.length(); i++){
+            if(input[i]<'0' || input[i]>'9')
+                return -999;
+            n = n*10 + input[i]-'0';
+            // No numeric menu input needs more than three digits.
+            if(n>999)
+                return -999;
         }
         return n;
     }
@@ -79,6 +85,11 @@ class GameEngine{
         return code;
     }
 
+    bool isRunway(string name){
+        return name=="Runway 12 (West)" || name=="Runway 09 (North)" ||
+               name=="Runway 04 (East)" || name=="Runway 17 (South)";
+    }
+
     // Only runways 12 and 09 are meant for emergency flights
     bool isEmergencyRunway(string name){
         return name=="Runway 12 (West)" || name=="Runway 09 (North)";
@@ -99,7 +110,7 @@ class GameEngine{
 
     // Wrong input costs credibility...double when the tower is degraded
     void invalid(string why){
-        cout << "[ATC Error] " << why << ". Credibility -5" << endl;
+        cout << "[ATC Error] " << why << ". Credibility -" << (towerDegraded ? 10 : 5) << endl;
         adjustCred(towerDegraded ? -10 : -5);
     }
 
@@ -340,6 +351,7 @@ class GameEngine{
             f->incidentTick= tick;
             f->resolved= false;
             f->cleared= false;
+            f->travelProgress= 0;
             refreshDispatch(f); // priority changed, so move it to the right structure
             cout << "*** " << kind << " ALERT: " << f->callSign 
             << " (priority " << priority << ") ***" << endl;
@@ -558,8 +570,13 @@ class GameEngine{
             invalid("Flight not found");
             return false;
         }
-        if(graph.sectorId(runway)<0) {
+        if(!isRunway(runway) || graph.sectorId(runway)<0) {
             invalid("Invalid runway");
+            return false;
+        }
+
+        if(f->priorityLevel==2 && !f->resolved){
+            invalid("Intercept hijack before clearance");
             return false;
         }
 
@@ -632,17 +649,8 @@ class GameEngine{
             string sector= askSector();
             string runway= askRunway();
 
-            if(graph.sectorId(sector)<0){
-                invalid("Invalid sector");
-                return;
-            }
-
             cout << "Fuel in ticks (1-99): ";
             int fuel= getNumber();
-            if(fuel<1 || fuel>99){
-                invalid("Invalid fuel");
-                return;
-            }
 
             int p= 9;
             if(choice==5){
@@ -652,6 +660,19 @@ class GameEngine{
                     invalid("Invalid priority");
                     return;
                 }
+            }
+
+            if(graph.sectorId(sector)<0){
+                invalid("Invalid sector");
+                return;
+            }
+            if(!isRunway(runway) || graph.sectorId(runway)<0){
+                invalid("Invalid runway");
+                return;
+            }
+            if(fuel<1 || fuel>99){
+                invalid("Invalid fuel");
+                return;
             }
 
             Flight f= BasicNewFlight(id, sector, runway, fuel, p, tick);
@@ -700,7 +721,8 @@ class GameEngine{
         }
         // 6: process the next landing (normal queue first, then the heap)
         else if(choice==6){
-            Flight* f= dispatch.processNext();
+            // Keep the flight pending if its clearance fails.
+            Flight* f= dispatch.isEmptyNormal() ? dispatch.peekMin() : dispatch.frontNormal();
 
             if(f==NULL){
                 invalid("No arrivals in queues");
@@ -850,6 +872,10 @@ class GameEngine{
             cout << "Route source:" << endl;
             string from= askSector();
             string to= askRunway();
+            if(!isRunway(to)){
+                invalid("Invalid runway");
+                return;
+            }
             Route r= routes.findFastestRoute(from, to);
 
             if(!r.found) {
@@ -957,9 +983,10 @@ public:
     //the main game loop
     void run(){
         cout << "Enter CRO name (no spaces, use _ or .): ";
-        cin >> player;
+        if(!getline(cin >> ws, player))
+            return;
 
-        if(player.empty()){
+        if(player.empty() || player.find_first_of(" \t|\r")!=string::npos){
             cout << "Invalid name." << endl;
             return;
         }
@@ -976,6 +1003,11 @@ public:
             showMenu();
             cout << "Choose option (1-24): ";
             int choice= getNumber();
+            if(cin.fail()){
+                failCause= "Input ended";
+                finished= true;
+                break;
+            }
 
             //23 = end the tick
             if(choice==23) {
@@ -1028,6 +1060,11 @@ public:
                 continue;
             }
             doAction(choice);
+            if(cin.fail()){
+                failCause= "Input ended";
+                finished= true;
+                break;
+            }
             if(finished) {
                 break;
             }

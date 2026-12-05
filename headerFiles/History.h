@@ -21,13 +21,16 @@ struct LogNode{
 struct Snapshot{
     string callSign;
     string oldRunway, oldSector;
-    int oldPriority, oldCred;
+    int oldPriority, oldCred, oldIncidentTick, oldTravelProgress, oldArrivalTick;
     bool oldCleared, oldResolved, oldCyber;
     Snapshot* next; // points to the snapshot below it in the stack
 
     Snapshot(){
         oldPriority= 9;
         oldCred= 100;
+        oldIncidentTick= -1;
+        oldTravelProgress= 0;
+        oldArrivalTick= 0;
         oldCleared= oldResolved= oldCyber= false;
         next= NULL;
     }
@@ -89,6 +92,9 @@ public:
             s->oldRunway= f->assignedRunway;
             s->oldSector = f->currentSector;
             s->oldPriority= f->priorityLevel;
+            s->oldIncidentTick= f->incidentTick;
+            s->oldTravelProgress= f->travelProgress;
+            s->oldArrivalTick= f->arrivalTick;
             s->oldCleared = f->cleared;
             s->oldResolved= f->resolved;
         }
@@ -106,9 +112,12 @@ public:
         }
 
         // The flight may have been removed after the snapshot was taken
-        if(!top->callSign.empty()  &&  registry.find(top->callSign)== NULL){
-            cout<<"[ATC Error] Cannot undo: flight already removed."<<endl;
-            return false;
+        if(!top->callSign.empty()){
+            Flight* f= registry.find(top->callSign);
+            if(f==NULL || f->arrivalTick!=top->oldArrivalTick){
+                cout<<"[ATC Error] Cannot undo: original flight already removed."<<endl;
+                return false;
+            }
         }
 
         Snapshot* s= top;
@@ -122,6 +131,8 @@ public:
                 f->assignedRunway= s->oldRunway;
                 f->currentSector= s->oldSector;
                 f->priorityLevel = s->oldPriority;
+                f->incidentTick= s->oldIncidentTick;
+                f->travelProgress= s->oldTravelProgress;
                 f->cleared =s->oldCleared;
                 f->resolved= s->oldResolved;
             }
